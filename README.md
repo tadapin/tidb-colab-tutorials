@@ -17,6 +17,7 @@ TiDB を Google Colab で体験するチュートリアル集です。
 
 API キー不要 (TiDB Cloud Zero + 組み込み埋め込み Titan + Colab AI で完結)。
 原則 `!pip install -q pytidb` だけで動きます (09/10 のみ埋め込みモデルの追加インストール)。
+**例外**: 11・12 (Gemini Embedding 版) のみ **Gemini API キー**が必要です ([AI Studio](https://aistudio.google.com/apikey) で無料取得)。
 
 | # | ノートブック | トピック | Open |
 |---|---|---|---|
@@ -31,13 +32,15 @@ API キー不要 (TiDB Cloud Zero + 組み込み埋め込み Titan + Colab AI �
 | 08 | [`tutorials/pytidb/08_text2sql.ipynb`](tutorials/pytidb/08_text2sql.ipynb) | Text2SQL (売上トランザクション) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tadapin/tidb-colab-tutorials/blob/main/tutorials/pytidb/08_text2sql.ipynb) |
 | 09 | [`tutorials/pytidb/09_custom_embedding.ipynb`](tutorials/pytidb/09_custom_embedding.ipynb) | 独自 Embedding 関数 (FAQ × sentence-transformers) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tadapin/tidb-colab-tutorials/blob/main/tutorials/pytidb/09_custom_embedding.ipynb) |
 | 10 | [`tutorials/pytidb/10_image_search.ipynb`](tutorials/pytidb/10_image_search.ipynb) | 画像検索 (CLIP ViT-B/32) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tadapin/tidb-colab-tutorials/blob/main/tutorials/pytidb/10_image_search.ipynb) |
+| 11 | [`tutorials/pytidb/11_image_search_gemini.ipynb`](tutorials/pytidb/11_image_search_gemini.ipynb) | 画像検索 (Gemini Embedding 2 / 手動埋め込み) ※要 Gemini API キー | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tadapin/tidb-colab-tutorials/blob/main/tutorials/pytidb/11_image_search_gemini.ipynb) |
+| 12 | [`tutorials/pytidb/12_image_search_auto_embedding.ipynb`](tutorials/pytidb/12_image_search_auto_embedding.ipynb) | 画像検索 (Gemini Embedding 2 / auto-embedding) ※要 Gemini API キー | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tadapin/tidb-colab-tutorials/blob/main/tutorials/pytidb/12_image_search_auto_embedding.ipynb) |
 
 ### おすすめの順番
 
 1. **基礎編** (00 → 01 → 02): pytidb の基本 API と TiDB のデータ型を一通り触る
 2. **検索編** (03 → 04 → 05): ベクトル・全文・ハイブリッドの 3 種の検索を比較
 3. **応用編** (06 → 07 → 08): RAG・メモリ・Text2SQL に応用する
-4. **拡張** (09 → 10): 独自埋め込みでモデルを差し替える / CLIP で画像検索
+4. **拡張** (09 → 10 → 11 → 12): 独自埋め込みでモデルを差し替える / CLIP で画像検索 / Gemini Embedding 2 で手動埋め込み / Gemini Embedding 2 で auto-embedding (10・11・12 で埋め込み手段と配線の違いを比較)
 
 ---
 

@@ -36,7 +36,9 @@
 | 08 | 3 分 | LLM で SQL 生成 + 実行 |
 | 09 | 4 分 | 初回 sentence-transformers DL (~120 MB) |
 | 10 | 5 分 | 初回 CLIP DL (~150 MB) + datasets DL |
-| 合計 | 約 35-45 分 | キャッシュ効けば再実行は半分 |
+| 11 | 3 分 | Gemini API キー設定 + 画像 12 枚を Gemini で埋め込み (DL 不要) |
+| 12 | 3 分 | 11 と同じ (auto-embedding で bulk_insert / search が自動埋め込み) |
+| 合計 | 約 43-53 分 | キャッシュ効けば再実行は半分 |
 
 ### LlamaIndex 版 (`tutorials/llamaindex/`)
 
@@ -155,6 +157,39 @@
   - wrapper 側で `PIL.Image` を検出して画像エンコーダが走る
 - **同じ VectorField で両方向の検索ができる**ことが最大の確認ポイント
 
+## 11_image_search_gemini (Gemini Embedding 2 版)
+
+- **前提**: Gemini API キー ([AI Studio](https://aistudio.google.com/apikey) で取得) を Colab シークレット `GOOGLE_API_KEY` に設定 (未設定なら実行時に入力を求められる)
+- CLIP 版 (10) と違い**モデルの DL は無い**。`!pip install` に `torch`/`transformers` は含まれない
+- `Gemini client 準備OK` が出る
+- `embedding dim = 3072` (テキストでも画像でも同じ 3072 次元)
+- `テーブル準備OK: image_records`
+- `/content/img_pool/` に 12 枚の `.jpg` が保存され、各画像を Gemini で埋め込み
+- **`投入完了: 12 件`** — 手で `embed()` した 3072 次元ベクトルを `image_vec` 列に入れて `bulk_insert`
+- **テキスト → 画像** `table.search(embed("a photo of a dog")).limit(5)` — 生ベクトルを直接渡す:
+  - `"a photo of a dog"` → 犬/動物系が上位
+  - `"sushi on a plate"` → 食べ物系 (データセット次第で厳密でなくても OK)
+  - `"a classic sports car"` → 車 or 乗り物系
+- **画像 → 画像** `table.search(embed(image_bytes)).limit(5)`:
+  - クエリ画像 (データセット先頭) の類似が上位 5 枚、先頭は自分自身で sim ≈ 1.0
+- **テキストと画像が同一空間に埋め込まれている**ため、同じ列で両方向検索できることが確認ポイント
+
+## 12_image_search_auto_embedding (Gemini × auto-embedding)
+
+- **前提**: 11 と同じく Gemini API キー (`GOOGLE_API_KEY`) を設定。`gemini-embedding-2` / `DIM=3072`
+- 11 との違いは **auto-embedding (client-side)** を使う点。埋め込みを手で呼ばない
+- `Embedding dim = 3072` (`GeminiEmbedding` クラス定義後)
+- `テーブル準備OK: image_records` — `image_vec` は `source_field="image_uri"` / `source_type="image"` の auto-embedding 列
+- **`投入完了: 12 件`** — `ImageRecord(id, label, image_uri=path)` を `bulk_insert` するだけ。
+  pytidb が内部で `embed_fn.get_source_embeddings([path, ...], source_type="image")` を呼び、Gemini で埋め込む (**手動 embed 無し**)
+- **テキスト → 画像** `table.search("a photo of a dog").limit(5)` — 文字列を渡すだけで自動埋め込み:
+  - `"a photo of a dog"` → 犬/動物系、`"sushi on a plate"` → 食べ物系、`"a classic sports car"` → 車系
+  - `get_query_embedding` が文字列を検出しテキストエンコーダに回す
+- **画像 → 画像** `table.search(pil_image).limit(5)` — PIL を渡すだけ。top-1 は自分自身で sim ≈ 1.0
+  - pytidb は `source_type="image"` を渡すが、`get_query_embedding` 側で `PIL.Image` を検出して画像エンコーダに回す
+- **`table.search("...")` と `table.search(pil)` が同じ列で auto-embedding される**ことが確認ポイント
+- 切り分けは 11 と共通 (⑧-2 キー未設定 / ⑧-3 429 レート制限)
+
 ---
 
 # LlamaIndex 版チェックリスト
@@ -218,6 +253,15 @@
 ### ⑧ 10 の画像が表示されない
 - matplotlib が inline バックエンドか確認 (`%matplotlib inline` を先頭セルに追加)
 - ランタイム再起動で直ることが多い
+
+### ⑧-2 11 (Gemini 版) で API キーエラー / 認証失敗
+- `GOOGLE_API_KEY` が未設定 or 無効 → [AI Studio](https://aistudio.google.com/apikey) で再取得し Colab シークレットに登録
+- Colab シークレットは登録後に**ノートブック側のアクセスをトグルで許可**する必要がある
+- `PERMISSION_DENIED` → キーで Generative Language API が有効か確認
+
+### ⑧-3 11 (Gemini 版) で `429 RESOURCE_EXHAUSTED` (レート制限)
+- 無料枠のレート上限。`N_IMAGES` を減らす、または投入セルの前に少し待って再実行
+- 画像 1 枚 = API 1 回。枚数を増やしたときに出やすい
 
 ### ⑨ LlamaIndex 版で `Connections using insecure transport are prohibited`
 - 接続文字列に `?ssl_verify_cert=true&ssl_verify_identity=true` が付いているか確認
